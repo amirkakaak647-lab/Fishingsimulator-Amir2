@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Рыбалка у Лерика — Hardcore Edition</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { font-family: Arial, sans-serif; background-color: #1a1a1a; color: #fff; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
+        .game-container { position: relative; width: 100vw; height: 100vh; max-width: 500px; background-color: #111; background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 15px; transition: background-image 0.5s ease-in-out; }
+        .start-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.95); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+        .start-btn { padding: 20px 40px; font-size: 24px; font-weight: bold; color: #fff; background: linear-gradient(135deg, #d4af37, #856404); border: 3px solid #fff; border-radius: 15px; cursor: pointer; box-shadow: 0 0 20px rgba(212, 175, 55, 0.6); }
+        .top-bar { width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+        .stats-box { width: 100%; background: rgba(0, 0, 0, 0.8); border: 2px solid #ffd700; padding: 10px; border-radius: 10px; font-size: 15px; font-weight: bold; color: #ffd700; text-align: center; }
+        .nav-buttons { display: flex; gap: 5px; width: 100%; justify-content: space-between; }
+        .nav-btn { background: rgba(0, 0, 0, 0.8); border: 2px solid #ffd700; color: #ffd700; padding: 8px 6px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; flex: 1; text-align: center; }
+        .action-box { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .btn { width: 100%; padding: 18px; font-size: 22px; font-weight: bold; color: #fff; background: linear-gradient(135deg, #2e7d32, #1b5e20); border: 3px solid #ffd700; border-radius: 12px; cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.5); text-align: center; }
+        .btn:disabled { background: #555; border-color: #888; cursor: not-allowed; }
+        .timer-text { font-size: 20px; font-weight: bold; color: #ffeb3b; text-shadow: 2px 2px 4px #000; height: 25px; text-align: center; }
+        .modal { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(20, 20, 20, 0.98); border: 3px solid #ffd700; border-radius: 15px; padding: 20px; text-align: center; width: 90%; max-width: 360px; max-height: 85vh; overflow-y: auto; box-shadow: 0 0 30px rgba(0,0,0,0.9); z-index: 10; }
+        .modal h2 { color: #ffd700; margin-bottom: 10px; }
+        .fail-modal { border-color: #ff4444; } .fail-modal h2 { color: #ff4444; }
+        .fish-photo { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; border: 2px solid #fff; margin: 10px 0; background: #444; }
+        .modal-btns { display: flex; gap: 10px; justify-content: center; margin-top: 15px; }
+        .btn-take { background: linear-gradient(135deg, #1976d2, #0d47a1); font-size: 14px; padding: 10px; flex: 1; }
+        .btn-release { background: linear-gradient(135deg, #d32f2f, #b71c1c); font-size: 14px; padding: 10px; flex: 1; }
+        .btn-retry, .btn-close { background: linear-gradient(135deg, #757575, #424242); font-size: 14px; padding: 10px 20px; margin-top: 10px; }
+        .list-box { text-align: left; margin: 10px 0; font-size: 14px; max-height: 200px; overflow-y: auto; }
+        .list-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #444; }
+        .shop-item { border: 1px solid #555; border-radius: 8px; padding: 10px; margin: 8px 0; background: rgba(255, 255, 255, 0.05); display: flex; flex-direction: column; gap: 6px; text-align: left; }
+        .buy-btn { background: linear-gradient(135deg, #2e7d32, #1b5e20); color: #fff; border: 1px solid #ffd700; border-radius: 6px; padding: 8px; cursor: pointer; font-weight: bold; }
+        .buy-btn:disabled { background: #444; border-color: #666; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="gameContainer">
+    <div class="start-overlay" id="startOverlay">
+        <button class="start-btn" id="startBtn">НАЧАТЬ РЫБАЛКУ</button>
+    </div>
+
+    <div class="top-bar">
+        <div class="stats-box">
+            Уровень: <span id="lvlText">1</span> | XP: <span id="xpText">0</span>/<span id="maxXpText">100</span><br>
+            Монеты: <span id="coinsCount">0</span> 💰
+        </div>
+        <div class="nav-buttons">
+            <button class="nav-btn" id="openBagBtn">🎒 САДОК (<span id="bagCount">0</span>)</button>
+            <button class="nav-btn" id="openTrophyBtn">🏆 ТРОФЕИ</button>
+            <button class="nav-btn" id="openLocBtn">🗺️ ЛОКАЦИИ</button>
+            <button class="nav-btn" id="openShopBtn">🏪 МАГАЗИН</button>
+        </div>
+    </div>
+
+    <div class="action-box">
+        <div class="timer-text" id="timerText"></div>
+        <button class="btn" id="fishBtn">РЫБАЧИТЬ</button>
+    </div>
+
+    <!-- Улов -->
+    <div class="modal" id="catchModal">
+        <h2 id="fishName">Рыба</h2>
+        <p id="fishWeightText" style="color: #4caf50; font-weight: bold;"></p>
+        <p id="fishPriceText" style="color: #ffd700; font-weight: bold;"></p>
+        <img src="" id="fishImage" class="fish-photo" alt="Рыба">
+        <div class="modal-btns">
+            <button class="btn btn-take" id="takeBtn">В садок</button>
+            <button class="btn btn-release" id="releaseBtn">Отпустить</button>
+        </div>
+    </div>
+
+    <!-- Сход -->
+    <div class="modal fail-modal" id="failModal">
+        <h2>СОРВАЛАСЬ!</h2>
+        <p style="margin: 10px 0;">Рыба укусила наживку и уплыла...</p>
+        <button class="btn btn-retry" id="retryBtn">Ещё раз</button>
+    </div>
+
+    <!-- Садок -->
+    <div class="modal" id="bagModal">
+        <h2>Садок</h2>
+        <div class="list-box" id="bagList"></div>
+        <button class="btn buy-btn" id="sellAllBtn" style="margin-top: 10px;">Продать всё</button>
+        <button class="btn btn-close" id="closeBagBtn">Закрыть</button>
+    </div>
+
+    <!-- Трофеи -->
+    <div class="modal" id="trophyModal">
+        <h2>Трофеи</h2>
+        <div class="list-box" id="trophyList"></div>
+        <button class="btn btn-close" id="closeTrophyBtn">Закрыть</button>
+    </div>
+
+    <!-- Локации -->
+    <div class="modal" id="locModal">
+        <h2>Водоёмы</h2>
+        <div class="shop-item">
+            <strong>Тихий Пруд</strong>
+            <span>Уровень: 1</span>
+            <button class="buy-btn" id="loc0Btn">Перейти</button>
+        </div>
+        <div class="shop-item">
+            <strong>Быстрая Река</strong>
+            <span>Уровень: 3 | Цена: 500 💰</span>
+            <button class="buy-btn" id="loc1Btn">Открыть</button>
+        </div>
+        <button class="btn btn-close" id="closeLocBtn">Закрыть</button>
+    </div>
+
+    <!-- Магазин -->
+    <div class="modal" id="shopModal">
+        <h2>Магазин</h2>
+        <div class="shop-item">
+            <strong>Продвинутая удочка</strong>
+            <span>Время ловли: 3 сек</span>
+            <button class="buy-btn" id="buyRod1Btn">Купить за 500 💰</button>
+        </div>
+        <div class="shop-item">
+            <strong>Профессиональная удочка</strong>
+            <span>Время ловли: 1.5 сек</span>
+            <button class="buy-btn" id="buyRod2Btn">Купить за 700 💰</button>
+        </div>
+        <div class="shop-item">
+            <strong>Золотой червь</strong>
+            <span>Шанс поклевки: 60%</span>
+            <button class="buy-btn" id="buyBaitBtn">Купить за 300 💰</button>
+        </div>
+        <button class="btn btn-close" id="closeShopBtn">Закрыть</button>
+    </div>
+</div>
+
+<audio id="natureSound" loop></audio>
+
+<script>
+    const locations = [
+        { name: 'Тихий Пруд', bg: 'fish-bg.jpg', audio: 'lake-nature.mp3', reqLvl: 1, cost: 0 },
+        { name: 'Быстрая Река', bg: 'river-bg.jpg', audio: 'river-nature.mp3', reqLvl: 3, cost: 500 }
+    ];
+
+    const fishList = [
+        { name: 'Уклейка', img: 'ukleika.jpg', weight: 22, price: 20, minW: 0.05, maxW: 0.15, xp: 15, loc: 0 },
+        { name: 'Карась', img: 'karas.jpg', weight: 18, price: 35, minW: 0.2, maxW: 1.2, xp: 25, loc: 0 },
+        { name: 'Окунь', img: 'okun.jpg', weight: 15, price: 45, minW: 0.15, maxW: 0.8, xp: 30, loc: 0 },
+        { name: 'Красноперка', img: 'krasnoperka.jpg', weight: 13, price: 50, minW: 0.1, maxW: 0.5, xp: 35, loc: 0 },
+        { name: 'Чернопуз', img: 'chernopuz.jpg', weight: 11, price: 90, minW: 0.1, maxW: 0.4, xp: 50, loc: 0 },
+        { name: 'Линь', img: 'lin.jpg', weight: 9, price: 110, minW: 0.5, maxW: 2.5, xp: 60, loc: 0 },
+        { name: 'Голавль', img: 'golavl.jpg', weight: 7, price: 120, minW: 0.4, maxW: 3.0, xp: 70, loc: 0 },
+        { name: 'Щука', img: 'schuka.jpg', weight: 5, price: 200, minW: 1.0, maxW: 8.0, xp: 100, loc: 0 },
+        { name: 'Карп', img: 'karp.jpg', weight: 4, price: 220, minW: 1.5, maxW: 12.0, xp: 120, loc: 0 },
+        { name: 'Толстолоб', img: 'tolstolob.jpg', weight: 3, price: 350, minW: 2.0, maxW: 15.0, xp: 150, loc: 0 },
+        { name: 'Судак', img: 'sudak.jpg', weight: 2, price: 400, minW: 1.2, maxW: 6.0, xp: 180, loc: 0 },
+        { name: 'Сом', img: 'som.jpg', weight: 1.5, price: 800, minW: 5.0, maxW: 35.0, xp: 350, loc: 0 },
+        { name: 'Сазан', img: 'sazan.jpg', weight: 1, price: 950, minW: 2.0, maxW: 16.0, xp: 400, loc: 0 },
+
+        { name: 'Пескарь', img: 'peskar.jpg', weight: 25, price: 50, minW: 0.03, maxW: 0.15, xp: 30, loc: 1 },
+        { name: 'Плотва', img: 'plotva.jpg', weight: 20, price: 75, minW: 0.1, maxW: 0.6, xp: 40, loc: 1 },
+        { name: 'Елец', img: 'elec.jpg', weight: 16, price: 110, minW: 0.1, maxW: 0.4, xp: 60, loc: 1 },
+        { name: 'Хариус', img: 'harius.jpg', weight: 13, price: 180, minW: 0.3, maxW: 1.5, xp: 90, loc: 1 },
+        { name: 'Жерех', img: 'zhereh.jpg', weight: 10, price: 280, minW: 1.0, maxW: 5.0, xp: 140, loc: 1 },
+        { name: 'Налим', img: 'nalim.jpg', weight: 8, price: 450, minW: 0.8, maxW: 6.0, xp: 200, loc: 1 },
+        { name: 'Белуга', img: 'beluga.jpg', weight: 5, price: 900, minW: 10.0, maxW: 60.0, xp: 450, loc: 1 },
+        { name: 'Таймень', img: 'taimen.jpg', weight: 3, price: 1500, minW: 5.0, maxW: 30.0, xp: 700, loc: 1 }
+    ];
+
+    let coins = 0, level = 1, xp = 0, maxXp = 100;
+    let fishingTime = 5;
+    let catchChance = 0.40;
+    let bag = [], trophies = {}, currentLoc = 0;
+    let unlockedLocs = [0];
+    let hasRod1 = false, hasRod2 = false, hasBait = false;
+    let currentFish = null, currentWeight = 0;
+
+    function saveGame() {
+        const data = { coins, level, xp, maxXp, fishingTime, catchChance, bag, trophies, currentLoc, unlockedLocs, hasRod1, hasRod2, hasBait };
+        localStorage.setItem('lerik_fish_save', JSON.stringify(data));
+    }
+
+    function loadGame() {
+        const data = JSON.parse(localStorage.getItem('lerik_fish_save'));
+        if (data) {
+            coins = data.coins || 0; level = data.level || 1; xp = data.xp || 0; maxXp = data.maxXp || 100;
+            fishingTime = data.fishingTime || 5; 
+            catchChance = data.catchChance || 0.40;
+            bag = data.bag || []; trophies = data.trophies || {};
+            currentLoc = data.currentLoc || 0; unlockedLocs = data.unlockedLocs || [0];
+            hasRod1 = data.hasRod1; hasRod2 = data.hasRod2; hasBait = data.hasBait;
+        }
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('coinsCount').innerText = coins;
+        document.getElementById('lvlText').innerText = level;
+        document.getElementById('xpText').innerText = xp;
+        document.getElementById('maxXpText').innerText = maxXp;
+        document.getElementById('bagCount').innerText = bag.length;
+        document.getElementById('gameContainer').style.backgroundImage = `url('${locations[currentLoc].bg}')`;
+
+        const audio = document.getElementById('natureSound');
+        const newSrc = locations[currentLoc].audio;
+        if (!audio.src.includes(newSrc)) {
+            audio.src = newSrc;
+            audio.play().catch(() => {});
+        }
+    }
+
+    function addXP(amount) {
+        xp += amount;
+        if (xp >= maxXp) {
+            xp -= maxXp;
+            level++;
+            maxXp = Math.floor(maxXp * 1.5);
+            alert(`🎉 ПОЗДРАВЛЯЕМ! Вы достигли ${level} уровня!`);
+        }
+        updateUI();
+        saveGame();
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+        document.getElementById('startOverlay').style.display = 'none';
+        loadGame();
+    });
+
+    document.getElementById('fishBtn').addEventListener('click', () => {
+        document.getElementById('fishBtn').disabled = true;
+        let timeLeft = fishingTime;
+        document.getElementById('timerText').innerText = `Ждем поклевку: ${timeLeft} сек...`;
+
+        const countdown = setInterval(() => {
+            timeLeft = (timeLeft - 0.5).toFixed(1);
+            if (timeLeft > 0) {
+                document.getElementById('timerText').innerText = `Ждем поклевку: ${timeLeft} сек...`;
+            } else {
+                clearInterval(countdown);
+                document.getElementById('timerText').innerText = '';
+                processCatch();
+            }
+        }, 500);
+    });
+
+    function processCatch() {
+        if (Math.random() < catchChance) {
+            const activeFish = fishList.filter(f => f.loc === currentLoc);
+            const totalW = activeFish.reduce((s, f) => s + f.weight, 0);
+            let rnd = Math.random() * totalW;
+            for (let f of activeFish) {
+                if (rnd < f.weight) { currentFish = f; break; }
+                rnd -= f.weight;
+            }
+            if(!currentFish) currentFish = activeFish[0];
+
+            currentWeight = (Math.random() * (currentFish.maxW - currentFish.minW) + currentFish.minW).toFixed(2);
+            document.getElementById('fishName').innerText = currentFish.name;
+            document.getElementById('fishWeightText').innerText = `Вес: ${currentWeight} кг`;
+            document.getElementById('fishPriceText').innerText = `Ценность: ${currentFish.price} 💰`;
+            document.getElementById('fishImage').src = currentFish.img;
+            document.getElementById('catchModal').style.display = 'block';
+        } else {
+            document.getElementById('failModal').style.display = 'block';
+        }
+    }
+
+    document.getElementById('takeBtn').addEventListener('click', () => {
+        bag.push({ ...currentFish, caughtWeight: currentWeight });
+        if (!trophies[currentFish.name] || currentWeight > trophies[currentFish.name]) {
+            trophies[currentFish.name] = currentWeight;
+        }
+        addXP(currentFish.xp);
+        resetModal();
+    });
+
+    document.getElementById('releaseBtn').addEventListener('click', () => { addXP(Math.floor(currentFish.xp / 2)); resetModal(); });
+    document.getElementById('retryBtn').addEventListener('click', resetModal);
+
+    function resetModal() {
+        document.getElementById('catchModal').style.display = 'none';
+        document.getElementById('failModal').style.display = 'none';
+        document.getElementById('fishBtn').disabled = false;
+        saveGame();
+        updateUI();
+    }
+
+    document.getElementById('openBagBtn').addEventListener('click', () => {
+        const list = document.getElementById('bagList');
+        list.innerHTML = bag.length ? '' : 'Садок пуст';
+        bag.forEach(f => {
+            list.innerHTML += `<div class="list-item"><span>${f.name} (${f.caughtWeight} кг)</span><span style="color:#ffd700">${f.price} 💰</span></div>`;
+        });
+        document.getElementById('bagModal').style.display = 'block';
+    });
+
+    document.getElementById('sellAllBtn').addEventListener('click', () => {
+        if (!bag.length) return;
+        const total = bag.reduce((sum, f) => sum + f.price, 0);
+        coins += total;
+        bag = [];
+        updateUI();
+        saveGame();
+        document.getElementById('bagModal').style.display = 'none';
+    });
+
+    document.getElementById('closeBagBtn').addEventListener('click', () => document.getElementById('bagModal').style.display = 'none');
+
+    document.getElementById('openTrophyBtn').addEventListener('click', () => {
+        const list = document.getElementById('trophyList');
+        list.innerHTML = '';
+        Object.keys(trophies).forEach(name => {
+            list.innerHTML += `<div class="list-item"><span>${name}</span><span style="color:#4caf50">${trophies[name]} кг</span></div>`;
+        });
+        if(!list.innerHTML) list.innerHTML = 'Нет трофеев';
+        document.getElementById('trophyModal').style.display = 'block';
+    });
+    document.getElementById('closeTrophyBtn').addEventListener('click', () => document.getElementById('trophyModal').style.display = 'none');
+
+    document.getElementById('openLocBtn').addEventListener('click', () => document.getElementById('locModal').style.display = 'block');
+    document.getElementById('closeLocBtn').addEventListener('click', () => document.getElementById('locModal').style.display = 'none');
+    document.getElementById('loc0Btn').addEventListener('click', () => { currentLoc = 0; updateUI(); document.getElementById('locModal').style.display = 'none'; });
+    document.getElementById('loc1Btn').addEventListener('click', () => {
+        if (unlockedLocs.includes(1)) {
+            currentLoc = 1;
+        } else if (level >= 3 && coins >= 500) {
+            coins -= 500; unlockedLocs.push(1); currentLoc = 1;
+        } else {
+            alert("Нужен 3 уровень и 500 монет!"); return;
+        }
+        updateUI(); saveGame(); document.getElementById('locModal').style.display = 'none';
+    });
+
+    document.getElementById('openShopBtn').addEventListener('click', () => document.getElementById('shopModal').style.display = 'block');
+    document.getElementById('closeShopBtn').addEventListener('click', () => document.getElementById('shopModal').style.display = 'none');
+    document.getElementById('buyRod1Btn').addEventListener('click', () => { if(coins>=500&&!hasRod1){ coins-=500; hasRod1=true; fishingTime=3; updateUI(); saveGame(); } });
+    document.getElementById('buyRod2Btn').addEventListener('click', () => { if(coins>=700&&!hasRod2){ coins-=700; hasRod2=true; fishingTime=1.5; updateUI(); saveGame(); } });
+    document.getElementById('buyBaitBtn').addEventListener('click', () => { if(coins>=300&&!hasBait){ coins-=300; hasBait=true; catchChance=0.60; updateUI(); saveGame(); } });
+</script>
+
+</body>
+</html>
